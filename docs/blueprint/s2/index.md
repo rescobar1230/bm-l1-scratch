@@ -35,7 +35,7 @@ Stories 6, 11.
 
 ## Approval
 
-Pending.
+Blueprint s2 was approved on issue #4 with Decision register C1–C12, M1–M3, Q1–Q2, T1–T3, no override (C10 kept as written; the retro cleanups C11 and M2 confirmed in scope). The Approval confirms every seam in `tests/` as user-confirmed: `counting.md`, `frequency.md`, `rendering.md`, `cli.md`, and `acceptance.md`.
 
 ## Amendments
 
