@@ -108,8 +108,7 @@ def _read_inputs(files: Sequence[str]) -> tuple[list[tuple[str, str]], bool]:
     """Return the readable inputs and whether any input failed."""
     inputs: list[tuple[str, str]] = []
     failed = False
-    names = list(files) if files else [_STDIN_NAME]
-    for name in names:
+    for name in files or [_STDIN_NAME]:
         try:
             text = _read_file(name) if files else _read_standard_input()
         except UnicodeDecodeError:
@@ -148,7 +147,8 @@ def _total(rows: Sequence[Counts]) -> Counts:
 def _report(name: str | None, reason: str) -> None:
     """Write one ``tally: <name>: <reason>`` line to standard error as UTF-8.
 
-    A failure writing to standard error is ignored.
+    When ``name`` is ``None`` the line carries no name segment and reads
+    ``tally: <reason>``. A failure writing to standard error is ignored.
     """
     line = f"{_PROGRAM}: ".encode("utf-8")
     if name is not None:
