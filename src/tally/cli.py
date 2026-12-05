@@ -1,6 +1,7 @@
 """Command-line entry point for tally."""
 
 import argparse
+import io
 import os
 import sys
 from collections.abc import Sequence
@@ -27,9 +28,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         _run(sys.argv[1:] if argv is None else list(argv))
     except TallyError as error:
         print(f"{_PROGRAM}: {error}", file=sys.stderr)
-        null_device = os.open(os.devnull, os.O_WRONLY)
-        os.dup2(null_device, sys.stdout.fileno())
-        os.close(null_device)
+        _silence_stdout()
         return 1
     return 0
 
@@ -54,7 +53,7 @@ def _run(argv: list[str]) -> None:
 
 def _build_parser() -> argparse.ArgumentParser:
     """Return the argument parser for the command line surface."""
-    parser = argparse.ArgumentParser(prog=_PROGRAM)
+    parser = argparse.ArgumentParser(prog=_PROGRAM, add_help=False, allow_abbrev=False)
     parser.add_argument("--top", nargs="?", const=_DEFAULT_TOP, type=int, default=None)
     parser.add_argument("--version", action="store_true")
     parser.add_argument("files", nargs="*")
@@ -65,6 +64,9 @@ def _expand_bare_top(argv: list[str]) -> list[str]:
     """Rewrite a ``--top`` with no integer operand to ``--top=10``."""
     expanded: list[str] = []
     for index, token in enumerate(argv):
+        if token == "--":
+            expanded.extend(argv[index:])
+            break
         following = argv[index + 1] if index + 1 < len(argv) else None
         if token == "--top" and (following is None or not _is_integer(following)):
             expanded.append(f"--top={_DEFAULT_TOP}")
@@ -86,7 +88,7 @@ def _read_inputs(files: Sequence[str]) -> list[tuple[str, str]]:
     """Return the name and text of every input, reading standard input when empty."""
     if not files:
         return [("-", sys.stdin.buffer.read().decode("utf-8"))]
-    return [(name, Path(name).read_text(encoding="utf-8")) for name in files]
+    return [(name, Path(name).read_bytes().decode("utf-8")) for name in files]
 
 
 def _total(rows: Sequence[Counts]) -> Counts:
@@ -99,9 +101,27 @@ def _total(rows: Sequence[Counts]) -> Counts:
 
 
 def _write(text: str) -> None:
-    """Write ``text`` to standard output, raising ``OutputError`` on failure."""
+    """Write ``text`` to standard output as UTF-8, raising ``OutputError`` on failure."""
+    stream = sys.stdout
+    if not isinstance(stream, io.TextIOWrapper):
+        raise OutputError("cannot write output")
     try:
-        sys.stdout.write(text)
-        sys.stdout.flush()
+        stream.buffer.write(text.encode("utf-8"))
+        stream.buffer.flush()
     except OSError as error:
         raise OutputError("cannot write output") from error
+
+
+def _silence_stdout() -> None:
+    """Point the standard output descriptor at the null device, ignoring failure."""
+    stream = sys.stdout
+    if not isinstance(stream, io.TextIOWrapper):
+        return
+    try:
+        null_device = os.open(os.devnull, os.O_WRONLY)
+        try:
+            os.dup2(null_device, stream.fileno())
+        finally:
+            os.close(null_device)
+    except OSError, ValueError:
+        return
