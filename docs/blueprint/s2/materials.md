@@ -61,3 +61,5 @@ Every fixture is hand-made for this Spec and authored at the listed Blueprint pa
 | `tests/fixtures/multi_b.txt` | `docs/blueprint/s1/fixtures/tests/fixtures/multi_b.txt` | hand-made, real |
 | `tests/fixtures/crlf.txt` | `docs/blueprint/s2/fixtures/tests/fixtures/crlf.txt` (bytes `a b\r\nc\r\n`, 8 bytes) | hand-made, real |
 | `tests/fixtures/invalid_utf8.txt` | `docs/blueprint/s2/fixtures/tests/fixtures/invalid_utf8.txt` (bytes `caf\xe9 ok\n`, 8 bytes; `\xe9` is not valid UTF-8) | hand-made, real |
+
+No fixture is added by the 2026-12-05 Amendment. Acceptance rows `ACC-027` and `ACC-028` create their operand, the file `<tmp_path>/\xff.txt` holding `hi there\n`, under pytest `tmp_path`; it is not a repository file.

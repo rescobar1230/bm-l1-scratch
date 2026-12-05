@@ -1,4 +1,4 @@
-"""Acceptance tests that run the installed tally console script (rows ACC-001 to ACC-026)."""
+"""Acceptance tests that run the installed tally console script (rows ACC-001 to ACC-028)."""
 
 from __future__ import annotations
 
@@ -343,3 +343,40 @@ def test_acc_026_closed_stderr() -> None:
     )
     assert result.returncode == 1
     assert result.stdout == ""
+
+
+def test_acc_027_non_utf8_readable_file_plain(tmp_path: Path) -> None:
+    """Print a readable file whose name is not valid UTF-8, echoing the operand bytes."""
+    operand = os.fsencode(tmp_path) + b"/\xff.txt"
+    with open(operand, "wb") as stream:
+        stream.write(b"hi there\n")
+    result = subprocess.run(
+        [str(TALLY_SCRIPT), operand],
+        cwd=FIXTURES_DIR,
+        capture_output=True,
+        env=tally_environment(),
+        check=False,
+    )
+    assert result.returncode == 0
+    assert result.stdout == b"       1        2        9 " + operand + b"\n"
+    assert result.stderr == b""
+
+
+def test_acc_028_non_utf8_readable_file_json(tmp_path: Path) -> None:
+    """Print a JSON row whose name replaces each undecodable byte with U+FFFD."""
+    operand = os.fsencode(tmp_path) + b"/\xff.txt"
+    with open(operand, "wb") as stream:
+        stream.write(b"hi there\n")
+    result = subprocess.run(
+        [str(TALLY_SCRIPT), "--json", operand],
+        cwd=FIXTURES_DIR,
+        capture_output=True,
+        env=tally_environment(),
+        check=False,
+    )
+    assert result.returncode == 0
+    name = os.fsencode(tmp_path).decode("utf-8", "replace") + "/\ufffd.txt"
+    assert result.stdout.decode("utf-8") == (
+        f'{{"files": [{{"name": "{name}", "lines": 1, "words": 2, "chars": 9}}]}}\n'
+    )
+    assert result.stderr == b""

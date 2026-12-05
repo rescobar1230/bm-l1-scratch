@@ -7,19 +7,23 @@
 | 01 | Foundation | changed stubs, pinned-materials change, `scripts/check_interfaces.py`, new fixtures, new failing tests, shared test helpers | none |
 | 02 | Rendering module | `src/tally/rendering.py` | 01 |
 | 03 | Assembly: CLI | `src/tally/cli.py` | 02 |
+| 04 | CLI non-UTF-8 operand names on stdout | `src/tally/cli.py` | none (Amendment Unit; 01–03 merged) |
 
 The Units run strictly in order: 01, then 02, then 03. Unit 03 composes the JSON output through `render_json`, so it waits for Unit 02.
+
+Unit 04 is the 2026-12-05 Amendment Unit for Blocking question #15; it runs after 01–03 and changes only `src/tally/cli.py`.
 
 `src/tally/counting.py`, `src/tally/frequency.py`, and `src/tally/errors.py` are unchanged in this Slice and have no owner.
 
 ## Seams
 
-Two seams change in this Slice. Each row names the stub files, the test table, the Prior art Sheet, the row-id range, and the stories it covers. Every earlier row (`CNT-001`–`CNT-008`, `FRQ-001`–`FRQ-012`, `RND-001`–`RND-008`, `CLI-001`–`CLI-015`, `ACC-001`–`ACC-012`) is carried over unchanged and stays green.
+Two seams change in this Slice. Each row names the stub files, the test table, the Prior art Sheet, the row-id range, and the stories it covers. Every earlier row (`CNT-001`–`CNT-008`, `FRQ-001`–`FRQ-012`, `RND-001`–`RND-008`, `CLI-001`–`CLI-015`, `ACC-001`–`ACC-012`) is carried over unchanged and stays green. The 2026-12-05 Amendment keeps the seams and adds stdout name handling to the cli seam, pinned by `ACC-027` and `ACC-028`.
 
 | Seam | Interfaces | Tests | Prior art | New row ids | Stories |
 | --- | --- | --- | --- | --- | --- |
 | rendering | `interfaces/rendering.py` (changed) | `tests/rendering.md` | `prior-art/rendering.md` | `RND-009`–`RND-017` | 11 (`RND-009`–`RND-016`), 5 (`RND-017`) |
 | cli | `interfaces/cli.py` (changed) | `tests/cli.md` | `prior-art/cli.md` | `CLI-016`–`CLI-036` | 6, 11 |
+| cli (Amendment 2026-12-05) | `interfaces/cli.py` (unchanged) | `tests/acceptance.md` | `prior-art/cli.md` | `ACC-027`–`ACC-028` | 6 |
 
 Unchanged stubs, copied verbatim from `docs/blueprint/s1/interfaces/`: `counting.py`, `frequency.py`, `errors.py`. Unchanged Prior art Sheets, copied verbatim from `docs/blueprint/s1/prior-art/`: `counting.md`, `frequency.md`. Unchanged test tables: `counting.md`, `frequency.md`.
 
@@ -69,6 +73,7 @@ Unchanged stubs, copied verbatim from `docs/blueprint/s1/interfaces/`: `counting
 - Imports: `main` from `tally.cli`; `FIXTURES_DIR` from `conftest`.
 - Authors no fixture: `crlf.txt` and `invalid_utf8.txt` are authored by the Manager under `docs/blueprint/s2/fixtures/`.
 - Draft-scaffold targets: `src/tally/cli.py`, `tests/acceptance/test_cli.py`.
+- Amendment (2026-12-05): the cli seam also owns stdout name handling, pinned by acceptance rows `ACC-027` (plain) and `ACC-028` (`--json`); Unit 04's draft-scaffold targets are `src/tally/cli.py` and `tests/acceptance/test_acceptance.py`.
 
 ### Shared surface (the stubs implement exactly this)
 
@@ -98,6 +103,7 @@ Unchanged from Slice 1 (`docs/blueprint/s1/sequence.md`).
 
 - `main` parses `[--top [N]] [--json] [--version] [file ...]`. Every Slice 1 rule holds, except where this list changes it.
 - Each input is read in argument order. An input that cannot be read or decoded is reported on stderr as `tally: <name>: <reason>` at once and skipped; the other inputs are still read and counted. `<name>` is the operand as given, or `-` for standard input. `<reason>` is fixed in `conventions.md` I/O policy.
+- A readable input whose operand name is not valid UTF-8 (it arrived with surrogate escapes) keeps its row. Plain output echoes the operand's original bytes: the composed text is written with `errors="surrogateescape"`, equivalently `os.fsencode(name)` written to `sys.stdout.buffer`. JSON `name` replaces each undecodable byte with U+FFFD: `os.fsencode(name).decode("utf-8", "replace")` before the row enters `render_json`. Acceptance rows `ACC-027` and `ACC-028` pin both.
 - The `total` slot is passed when more than one file operand is given, and sums the readable inputs only.
 - The frequency table joins the readable inputs' texts with `"\n"`.
 - Without `--json`, the output is composed as in Slice 1. With `--json`, the output is `render_json(rows, total, top)`, where `top` is `None` without `--top` and `top_words(...)` with it.

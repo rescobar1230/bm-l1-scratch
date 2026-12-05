@@ -79,10 +79,11 @@ tests/
 | 01 Foundation | `pyproject.toml`, `scripts/check_interfaces.py`, `tests/conftest.py`, `tests/acceptance/test_acceptance.py`, `tests/acceptance/test_cli.py`, `tests/test_rendering.py`, `tests/fixtures/crlf.txt`, `tests/fixtures/invalid_utf8.txt`; the stub text only of `src/tally/rendering.py` and `src/tally/cli.py` |
 | 02 Rendering | `src/tally/rendering.py` (after the stub handover) |
 | 03 Assembly | `src/tally/cli.py` (after the stub handover) |
+| 04 Amendment: CLI non-UTF-8 operand names on stdout (2026-12-05) | `src/tally/cli.py` (after Unit 03) |
 
 Every other file (`.github/workflows/ci.yml`, `.gitignore`, `.python-version`, `src/tally/__init__.py`, `src/tally/counting.py`, `src/tally/frequency.py`, `src/tally/errors.py`, `tests/test_counting.py`, `tests/test_frequency.py`, and the eight Slice 1 fixtures) is unchanged and has no owner in this Slice.
 
-The changed module files have one owner at a time: Unit 01 applies the stub changes, then the owning Unit edits the bodies. Units 01, 02, and 03 run strictly in sequence, so no two runnable Units own the same file.
+The changed module files have one owner at a time: Unit 01 applies the stub changes, then the owning Unit edits the bodies. Units 01, 02, and 03 run strictly in sequence, and Amendment Unit 04 edits `src/tally/cli.py` after them, so no two runnable Units own the same file.
 
 `docs/blueprint/` holds Sheets, not Unit-owned files.
 
@@ -369,7 +370,7 @@ Every test file is written by the Foundation unit from its test table, with lite
 | `tests/test_frequency.py` | `tests/frequency.md` rows `FRQ-001`–`FRQ-012` | unchanged |
 | `tests/test_rendering.py` | `tests/rendering.md` rows `RND-001`–`RND-017` | adds `RND-009`–`RND-017`; imports `render_json` |
 | `tests/acceptance/test_cli.py` | `tests/cli.md` rows `CLI-001`–`CLI-036` | adds `CLI-016`–`CLI-036`; replaces its local `FIXTURES_DIR` with `from conftest import FIXTURES_DIR` |
-| `tests/acceptance/test_acceptance.py` | `tests/acceptance.md` rows `ACC-001`–`ACC-026` | adds `ACC-013`–`ACC-026`; replaces its local `_environment()` with `tally_environment` from `conftest` |
+| `tests/acceptance/test_acceptance.py` | `tests/acceptance.md` rows `ACC-001`–`ACC-028` | adds `ACC-013`–`ACC-028`; replaces its local `_environment()` with `tally_environment` from `conftest`; the 2026-12-05 Amendment adds `ACC-027` and `ACC-028` after Unit 03 |
 
 ## Fixtures
 

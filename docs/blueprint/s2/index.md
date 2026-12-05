@@ -20,6 +20,7 @@ Stories 6, 11.
 | 01 | Foundation | `pyproject.toml`, `scripts/check_interfaces.py`, test files, test helpers, new fixtures, changed stub text |
 | 02 | Rendering module | `src/tally/rendering.py` |
 | 03 | Assembly: CLI | `src/tally/cli.py` |
+| 04 | CLI non-UTF-8 operand names on stdout | `src/tally/cli.py` |
 
 ## Sheets
 
@@ -39,4 +40,4 @@ Blueprint s2 was approved on issue #4 with Decision register C1–C12, M1–M3, 
 
 ## Amendments
 
-None.
+- 2026-12-05 — Blocking question [#15](https://github.com/rescobar1230/bm-l1-scratch/issues/15) answered Option 1: a readable input whose operand name is not valid UTF-8 keeps its row; plain output echoes the operand's original bytes and `--json` replaces each undecodable byte of `name` with U+FFFD. Adds the `conventions.md` stdout clause, acceptance rows `ACC-027` (plain) and `ACC-028` (`--json`), and Amendment Unit 04 (`src/tally/cli.py`).

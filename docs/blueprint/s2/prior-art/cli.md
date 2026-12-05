@@ -53,6 +53,8 @@ No external query was run because source 1 passed both gates. No SOFA session wa
 
 ## Slice 2: changed `main` (rows `CLI-016`..`CLI-036`)
 
+Amendment 2026-12-05 (Blocking question #15) adds stdout name handling, pinned by acceptance rows `ACC-027` and `ACC-028`.
+
 `main`'s signature is unchanged; its behaviour changes for stories 6 and 11. Source 1 (Python 3.14 standard library, plus the `json` module behind `render_json`) supplies every candidate, so the search stopped there: no SOFA session was opened and no GitHub or Stack Overflow query was run. Source 2 (the project's own `src/tally/cli.py` on `main` at `de120c3`) already holds the argument pre-scan (including the `--` sentinel pass-through used by `CLI-030` and `CLI-031`), the stdout write, and the null-device redirect; those parts are kept, not re-searched. Nothing is copied; every row is pattern-only. The JSON document itself is `render_json`'s job (`prior-art/rendering.md`); `main` only chooses between `render_json(rows, total, top)` and the plain composition.
 
 | Function | Source | Author | Licence | Use | Traced against | Snippet |
@@ -61,6 +63,7 @@ No external query was run because source 1 passed both gates. No SOFA session wa
 | `main` (`--json` flag) | Python 3.14 stdlib: [`argparse.ArgumentParser.add_argument`](https://docs.python.org/3.14/library/argparse.html#argparse.ArgumentParser.add_argument) (`action="store_true"`) | Python Software Foundation | PSF-2.0 (calling the standard library; nothing copied) | pattern-only | CLI-022..CLI-028, CLI-033 | composition below |
 | `main` (exit-status accumulation) | Python 3.14 stdlib: plain `bool` flag returned as `int` from `main`, as [`sys.exit`](https://docs.python.org/3.14/library/sys.html#sys.exit) consumes it through the console script | Python Software Foundation | PSF-2.0 (calling the standard library; nothing copied) | pattern-only | CLI-016..CLI-021, CLI-027, CLI-031, CLI-034, CLI-035 (1); CLI-022..CLI-026, CLI-028..CLI-030, CLI-032, CLI-033 (0) | composition below |
 | `main` (stderr error line) | Python 3.14 stdlib: [`sys.stderr.buffer`](https://docs.python.org/3.14/library/sys.html#sys.stderr), [`os.fsencode`](https://docs.python.org/3.14/library/os.html#os.fsencode) (`surrogateescape` restores an undecodable operand's bytes), [`str.encode`](https://docs.python.org/3.14/library/stdtypes.html#str.encode) | Python Software Foundation | PSF-2.0 (calling the standard library; nothing copied) | pattern-only | CLI-016..CLI-021, CLI-027, CLI-031, CLI-034, CLI-035 | `report` below |
+| `main` (stdout name handling) | Python 3.14 stdlib: [`sys.stdout.buffer`](https://docs.python.org/3.14/library/sys.html#sys.stdout), [`str.encode`](https://docs.python.org/3.14/library/stdtypes.html#str.encode) (`errors="surrogateescape"`), [`os.fsencode`](https://docs.python.org/3.14/library/os.html#os.fsencode), [`bytes.decode`](https://docs.python.org/3.14/library/stdtypes.html#bytes.decode) (`errors="replace"`) | Python Software Foundation | PSF-2.0 (calling the standard library; nothing copied) | pattern-only | ACC-027, ACC-028 | stdout name handling below |
 
 Read loop. Each operand is read on its own, so one failure never stops the others. `Path.read_text` raises `OSError` subclasses whose `strerror` is the operating system's message: `FileNotFoundError` gives `No such file or directory` (`CLI-016`, `CLI-017`, `CLI-027`, `CLI-031`, `CLI-034`, `CLI-035`), `IsADirectoryError` gives `Is a directory` (`CLI-018`), and `PermissionError` gives `Permission denied` (`CLI-020`). A decode failure raises `UnicodeDecodeError`, a `ValueError` subclass, never an `OSError`, so it gets its own clause with the fixed reason `Invalid UTF-8` (`CLI-019`; `CLI-021` on standard input). `newline=""` keeps `\r`, so `crlf.txt` counts as `2 3 8` (`CLI-032`). Standard input that is `None` (closed at startup) reports `os.strerror(errno.EBADF)`, `Bad file descriptor`, per `conventions.md` I/O policy (not row-pinned here; the acceptance table owns it).
 
@@ -101,6 +104,22 @@ def report(name: str, reason: str) -> None:
     except (AttributeError, OSError, ValueError):
         pass
 ```
+
+Stdout name handling (Amendment 2026-12-05, `ACC-027`, `ACC-028`). `main` may hold a readable operand whose name is not valid UTF-8; Python decoded it with surrogate escapes. The plain composition cannot pass those code points through a strict UTF-8 encode, so the write uses `errors="surrogateescape"`: each surrogate is restored to the operand's original byte, and the row echoes the name exactly as the operating system gave it. `render_json` returns text whose names must themselves be valid UTF-8, so each row's name is rewritten as `os.fsencode(name).decode("utf-8", "replace")` before it enters the JSON document; every undecodable byte becomes one U+FFFD. `os.fsencode` is the same stdlib call the stderr row above uses.
+
+```python
+plain = render_counts(rows, total)
+write_bytes(plain.encode("utf-8", "surrogateescape"))
+
+json_text = render_json(
+    [(os.fsencode(name).decode("utf-8", "replace"), counts) for name, counts in rows],
+    total,
+    top,
+)
+write_bytes(json_text.encode("utf-8"))
+```
+
+No external query was run for this Amendment; source 1 supplies both calls, and nothing is copied.
 
 Composition and exit status. `--json` is one more `store_true` option; `--version` is checked first, so `--json --version` prints the plain line (`CLI-028`). The `total` slot depends on the number of file operands, not on the number of readable inputs, so two operands with one or zero readable give a total over the readable ones (`CLI-019`, `CLI-027`, `CLI-034`, `CLI-035`), while one operand gives none (`CLI-017`, `CLI-022`). `top` is `None` without `--top` and `top_words(...)` with it, so `--top 0` gives `"top": []` (`CLI-025`) and `--top -1` gives no frequency block (`CLI-029`). The output for the readable inputs is always written; the read-failure flag only changes the return value (`CLI-016`, `CLI-027`, `CLI-035`). A write failure still raises `OutputError` and returns 1 as in Slice 1.
 
