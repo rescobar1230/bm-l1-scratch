@@ -2,9 +2,9 @@
 
 Every row runs the installed `tally` console script from `tests/fixtures` with `LC_ALL=C.UTF-8`; the shared `run_cli` fixture runs the passing rows. A test function is named `test_acc_<id>_<short description>`.
 
-Rows `ACC-011`, `ACC-012`, `ACC-014`, `ACC-017`, `ACC-018`, `ACC-022`, `ACC-023`, `ACC-024`, `ACC-025`, and `ACC-026` need a special descriptor, byte-level stdin or stdout, a file under `tmp_path`, a bytes argument, or an extra environment variable; they build their own `subprocess.run` call with `cwd=FIXTURES_DIR` and `env=tally_environment(...)` from `conftest` (`conventions.md` Tests). The other rows use `run_cli`.
+Rows `ACC-011`, `ACC-012`, `ACC-014`, `ACC-017`, `ACC-018`, `ACC-022`, `ACC-023`, `ACC-024`, `ACC-025`, `ACC-026`, `ACC-027`, and `ACC-028` need a special descriptor, byte-level stdin or stdout, a file under `tmp_path`, a bytes argument, or an extra environment variable; they build their own `subprocess.run` call with `cwd=FIXTURES_DIR` and `env=tally_environment(...)` from `conftest` (`conventions.md` Tests). The other rows use `run_cli`.
 
-`missing.txt`, `café.txt`, and the file named by the bytes `b"\xff.txt"` do not exist in `tests/fixtures/`. Fixture counts are in `tests/cli.md` Fixture literals.
+`missing.txt`, `café.txt`, and the file named by the bytes `b"\xff.txt"` do not exist in `tests/fixtures/`. Fixture counts are in `tests/cli.md` Fixture literals. Rows `ACC-027` and `ACC-028` create a readable file with that name under pytest `tmp_path`; it is not a fixture.
 
 ## ACC-001 — story 1: line count for one file
 
@@ -366,3 +366,23 @@ Steps: start `tally missing.txt` with file descriptor 2 closed (for example `sub
 Stdout: empty.
 
 Exit: 1 (`conventions.md` I/O policy: a failure writing to stderr is ignored; the read failure still sets exit 1).
+
+## ACC-027 — story 5: a readable file whose name is not valid UTF-8, plain output (Amendment 2026-12-05, #15)
+
+Steps: create the file `<tmp_path>/\xff.txt` holding `hi there\n` (path bytes `os.fsencode(tmp_path) + b"/\xff.txt"`), then run the console script with that path bytes as its single argument, capturing stdout as bytes.
+
+Stdout (bytes): `b"       1        2        9 " + <operand bytes> + b"\n"`
+
+Stderr: empty. Exit: 0. The plain row echoes the operand's original bytes (`conventions.md` I/O policy), so the readable row is not lost.
+
+## ACC-028 — story 11: a readable file whose name is not valid UTF-8, `--json` (Amendment 2026-12-05, #15)
+
+Steps: create the same `<tmp_path>/\xff.txt` file holding `hi there\n`, then run `tally --json <operand>` with the path bytes as the argument, capturing stdout as bytes and decoding it as UTF-8.
+
+Stdout (decoded), where `<tmp_path>` is the pytest directory path and `�` is U+FFFD:
+
+```text
+{"files": [{"name": "<tmp_path>/�.txt", "lines": 1, "words": 2, "chars": 9}]}
+```
+
+Stderr: empty. Exit: 0. Each undecodable byte of the name maps to exactly one U+FFFD: here `\xff` is the only undecodable byte, so the name ends `\ufffd.txt` (Amendment 2026-12-05, Blocking question #15). One operand means no `total` key (`conventions.md` Output formats).
