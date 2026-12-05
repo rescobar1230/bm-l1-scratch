@@ -51,7 +51,7 @@ Standard-input and output calls used by the same function:
 
 No external query was run because source 1 passed both gates. No SOFA session was opened for this seam.
 
-## Slice 2: changed `main` (rows `CLI-016`..`CLI-036`)
+## Slice 2: changed `main` (rows `CLI-016`..`CLI-037`)
 
 Amendment 2026-12-05 (Blocking question #15) adds stdout name handling, pinned by acceptance rows `ACC-027` and `ACC-028`.
 

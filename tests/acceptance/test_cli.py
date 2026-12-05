@@ -1,4 +1,4 @@
-"""In-process tests for the tally CLI (rows CLI-001 to CLI-036)."""
+"""In-process tests for the tally CLI (rows CLI-001 to CLI-037)."""
 
 from __future__ import annotations
 
@@ -462,3 +462,28 @@ def test_cli_036_unknown_option_is_usage_error(
     captured = capsys.readouterr()
     assert captured.out == ""
     assert captured.err.endswith("tally: error: unrecognized arguments: --bogus\n")
+
+
+def test_cli_037_json_error_compositions(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Keep JSON valid when stdin is closed, every operand fails, or bare --top meets a file."""
+    monkeypatch.setattr(sys, "stdin", None)
+    assert main(["--json"]) == 1
+    captured = capsys.readouterr()
+    assert captured.out == '{"files": []}\n'
+    assert captured.err == "tally: -: Bad file descriptor\n"
+
+    monkeypatch.chdir(FIXTURES_DIR)
+    assert main(["--json", "missing_a.txt", "missing_b.txt"]) == 1
+    captured = capsys.readouterr()
+    assert captured.out == '{"files": [], "total": {"lines": 0, "words": 0, "chars": 0}}\n'
+    assert captured.err == (
+        "tally: missing_a.txt: No such file or directory\n"
+        "tally: missing_b.txt: No such file or directory\n"
+    )
+
+    assert main(["--json", "--top", "x"]) == 1
+    captured = capsys.readouterr()
+    assert captured.out == '{"files": [], "top": []}\n'
+    assert captured.err == "tally: x: No such file or directory\n"

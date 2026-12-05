@@ -2,7 +2,7 @@
 
 Every row runs the installed `tally` console script from `tests/fixtures` with `LC_ALL=C.UTF-8`; the shared `run_cli` fixture runs the passing rows. A test function is named `test_acc_<id>_<short description>`.
 
-Rows `ACC-011`, `ACC-012`, `ACC-014`, `ACC-017`, `ACC-018`, `ACC-022`, `ACC-023`, `ACC-024`, `ACC-025`, `ACC-026`, `ACC-027`, and `ACC-028` need a special descriptor, byte-level stdin or stdout, a file under `tmp_path`, a bytes argument, or an extra environment variable; they build their own `subprocess.run` call with `cwd=FIXTURES_DIR` and `env=tally_environment(...)` from `conftest` (`conventions.md` Tests). The other rows use `run_cli`.
+Rows `ACC-011`, `ACC-012`, `ACC-014`, `ACC-017`, `ACC-018`, `ACC-022`, `ACC-023`, `ACC-024`, `ACC-025`, `ACC-026`, `ACC-027`, `ACC-028`, and `ACC-029` need a special descriptor, byte-level stdin or stdout, a file under `tmp_path`, a bytes argument, or an extra environment variable; they build their own `subprocess.run` call with `cwd=FIXTURES_DIR` and `env=tally_environment(...)` from `conftest` (`conventions.md` Tests). The other rows use `run_cli`.
 
 `missing.txt`, `café.txt`, and the file named by the bytes `b"\xff.txt"` do not exist in `tests/fixtures/`. Fixture counts are in `tests/cli.md` Fixture literals. Rows `ACC-027` and `ACC-028` create a readable file with that name under pytest `tmp_path`; it is not a fixture.
 
@@ -386,3 +386,36 @@ Stdout (decoded), where `<tmp_path>` is the pytest directory path and `�` is U
 ```
 
 Stderr: empty. Exit: 0. Each undecodable byte of the name maps to exactly one U+FFFD: here `\xff` is the only undecodable byte, so the name ends `\ufffd.txt` (Amendment 2026-12-05, Blocking question #15). One operand means no `total` key (`conventions.md` Output formats).
+
+## ACC-029 — story 11: `--json` when every operand fails or standard input is closed (Amendment 2026-12-05, #16)
+
+Commands, both from `tests/fixtures`: `tally --json missing_a.txt missing_b.txt`; then `tally --json` with file descriptor 0 closed (for example `subprocess.run(["/bin/sh", "-c", 'exec "$0" --json 0<&-', str(TALLY_SCRIPT)], ...)`).
+
+First command — stdout:
+
+```text
+{"files": [], "total": {"lines": 0, "words": 0, "chars": 0}}
+```
+
+Stderr:
+
+```text
+tally: missing_a.txt: No such file or directory
+tally: missing_b.txt: No such file or directory
+```
+
+Exit: 1. Two file operands pass `total`, and it sums no readable input, so every count is zero (`conventions.md` Output formats).
+
+Second command — stdout:
+
+```text
+{"files": []}
+```
+
+Stderr:
+
+```text
+tally: -: Bad file descriptor
+```
+
+Exit: 1. No file operand means no `total` key and standard input named `-` (`conventions.md` I/O policy).

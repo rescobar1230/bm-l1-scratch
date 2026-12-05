@@ -1,4 +1,4 @@
-"""Acceptance tests that run the installed tally console script (rows ACC-001 to ACC-028)."""
+"""Acceptance tests that run the installed tally console script (rows ACC-001 to ACC-029)."""
 
 from __future__ import annotations
 
@@ -380,3 +380,33 @@ def test_acc_028_non_utf8_readable_file_json(tmp_path: Path) -> None:
         f'{{"files": [{{"name": "{name}", "lines": 1, "words": 2, "chars": 9}}]}}\n'
     )
     assert result.stderr == b""
+
+
+def test_acc_029_json_error_compositions() -> None:
+    """Keep JSON output valid when every operand fails or standard input is closed."""
+    result = subprocess.run(
+        [str(TALLY_SCRIPT), "--json", "missing_a.txt", "missing_b.txt"],
+        cwd=FIXTURES_DIR,
+        capture_output=True,
+        env=tally_environment(),
+        check=False,
+    )
+    assert result.returncode == 1
+    assert result.stdout.decode("utf-8") == (
+        '{"files": [], "total": {"lines": 0, "words": 0, "chars": 0}}\n'
+    )
+    assert result.stderr.decode("utf-8") == (
+        "tally: missing_a.txt: No such file or directory\n"
+        "tally: missing_b.txt: No such file or directory\n"
+    )
+
+    result = subprocess.run(
+        ["/bin/sh", "-c", 'exec "$0" --json 0<&-', str(TALLY_SCRIPT)],
+        cwd=FIXTURES_DIR,
+        capture_output=True,
+        env=tally_environment(),
+        check=False,
+    )
+    assert result.returncode == 1
+    assert result.stdout.decode("utf-8") == '{"files": []}\n'
+    assert result.stderr.decode("utf-8") == "tally: -: Bad file descriptor\n"
