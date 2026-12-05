@@ -41,7 +41,7 @@
 
 ## I/O policy
 
-- Input and output are UTF-8 regardless of locale: file bytes are decoded with `encoding="utf-8"` and no newline translation, standard input is decoded from `sys.stdin.buffer` as UTF-8, and stdout writes are encoded as UTF-8.
+- Input and output are UTF-8 regardless of locale: file bytes are decoded with `encoding="utf-8"` and no newline translation, standard input is decoded from `sys.stdin.buffer` as UTF-8, and stdout writes are encoded as UTF-8, except a plain row's operand name, which is echoed as its original bytes (below).
 - Stderr lines are encoded as UTF-8 regardless of locale; an operand that is not valid UTF-8 is echoed as its original bytes. A failure writing to stderr is ignored.
 - Plain stdout rows echo an operand that is not valid UTF-8 as its original bytes; with `--json`, each undecodable byte of the `name` is replaced with U+FFFD (Amendment 2026-12-05, Blocking question #15).
 - Read failure: an input that cannot be opened or read prints one `tally: <name>: <reason>` line to stderr, where `<name>` is the operand exactly as given (`-` for standard input) and `<reason>` is the operating system's message for the error (`OSError.strerror`), for example `No such file or directory`, `Permission denied`, `Is a directory`. Standard input that is closed at startup reports `Bad file descriptor`.

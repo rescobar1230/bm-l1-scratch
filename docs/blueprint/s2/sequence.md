@@ -23,7 +23,7 @@ Two seams change in this Slice. Each row names the stub files, the test table, t
 | --- | --- | --- | --- | --- | --- |
 | rendering | `interfaces/rendering.py` (changed) | `tests/rendering.md` | `prior-art/rendering.md` | `RND-009`–`RND-017` | 11 (`RND-009`–`RND-016`), 5 (`RND-017`) |
 | cli | `interfaces/cli.py` (changed) | `tests/cli.md` | `prior-art/cli.md` | `CLI-016`–`CLI-036` | 6, 11 |
-| cli (Amendment 2026-12-05) | `interfaces/cli.py` (unchanged) | `tests/acceptance.md` | `prior-art/cli.md` | `ACC-027`–`ACC-028` | 6 |
+| cli (Amendment 2026-12-05) | `interfaces/cli.py` (unchanged) | `tests/acceptance.md` | `prior-art/cli.md` | `ACC-027`–`ACC-028` | 5 (`ACC-027`), 11 (`ACC-028`) |
 
 Unchanged stubs, copied verbatim from `docs/blueprint/s1/interfaces/`: `counting.py`, `frequency.py`, `errors.py`. Unchanged Prior art Sheets, copied verbatim from `docs/blueprint/s1/prior-art/`: `counting.md`, `frequency.md`. Unchanged test tables: `counting.md`, `frequency.md`.
 
@@ -103,7 +103,7 @@ Unchanged from Slice 1 (`docs/blueprint/s1/sequence.md`).
 
 - `main` parses `[--top [N]] [--json] [--version] [file ...]`. Every Slice 1 rule holds, except where this list changes it.
 - Each input is read in argument order. An input that cannot be read or decoded is reported on stderr as `tally: <name>: <reason>` at once and skipped; the other inputs are still read and counted. `<name>` is the operand as given, or `-` for standard input. `<reason>` is fixed in `conventions.md` I/O policy.
-- A readable input whose operand name is not valid UTF-8 (it arrived with surrogate escapes) keeps its row. Plain output echoes the operand's original bytes: the composed text is written with `errors="surrogateescape"`, equivalently `os.fsencode(name)` written to `sys.stdout.buffer`. JSON `name` replaces each undecodable byte with U+FFFD: `os.fsencode(name).decode("utf-8", "replace")` before the row enters `render_json`. Acceptance rows `ACC-027` and `ACC-028` pin both.
+- A readable input whose operand name is not valid UTF-8 (it arrived with surrogate escapes) keeps its row. Plain output echoes the operand's original bytes: the composed text is written with `errors="surrogateescape"`, equivalently `os.fsencode(name)` written to `sys.stdout.buffer`. JSON `name` replaces each undecodable byte with one U+FFFD: `"".join("\ufffd" if "\udc80" <= char <= "\udcff" else char for char in name)` before the row enters `render_json` (each surrogateescape code point U+DC80–U+DCFF is one undecodable byte; `bytes.decode(..., "replace")` is not used because it collapses a multi-byte invalid sequence into a single U+FFFD). Acceptance rows `ACC-027` (story 5) and `ACC-028` (story 11) pin both.
 - The `total` slot is passed when more than one file operand is given, and sums the readable inputs only.
 - The frequency table joins the readable inputs' texts with `"\n"`.
 - Without `--json`, the output is composed as in Slice 1. With `--json`, the output is `render_json(rows, total, top)`, where `top` is `None` without `--top` and `top_words(...)` with it.

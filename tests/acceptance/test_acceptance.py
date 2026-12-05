@@ -375,7 +375,7 @@ def test_acc_028_non_utf8_readable_file_json(tmp_path: Path) -> None:
         check=False,
     )
     assert result.returncode == 0
-    name = os.fsencode(tmp_path).decode("utf-8", "replace") + "/\ufffd.txt"
+    name = f"{tmp_path}/\ufffd.txt"
     assert result.stdout.decode("utf-8") == (
         f'{{"files": [{{"name": "{name}", "lines": 1, "words": 2, "chars": 9}}]}}\n'
     )

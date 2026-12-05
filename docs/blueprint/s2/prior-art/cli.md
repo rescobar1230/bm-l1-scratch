@@ -63,7 +63,7 @@ Amendment 2026-12-05 (Blocking question #15) adds stdout name handling, pinned b
 | `main` (`--json` flag) | Python 3.14 stdlib: [`argparse.ArgumentParser.add_argument`](https://docs.python.org/3.14/library/argparse.html#argparse.ArgumentParser.add_argument) (`action="store_true"`) | Python Software Foundation | PSF-2.0 (calling the standard library; nothing copied) | pattern-only | CLI-022..CLI-028, CLI-033 | composition below |
 | `main` (exit-status accumulation) | Python 3.14 stdlib: plain `bool` flag returned as `int` from `main`, as [`sys.exit`](https://docs.python.org/3.14/library/sys.html#sys.exit) consumes it through the console script | Python Software Foundation | PSF-2.0 (calling the standard library; nothing copied) | pattern-only | CLI-016..CLI-021, CLI-027, CLI-031, CLI-034, CLI-035 (1); CLI-022..CLI-026, CLI-028..CLI-030, CLI-032, CLI-033 (0) | composition below |
 | `main` (stderr error line) | Python 3.14 stdlib: [`sys.stderr.buffer`](https://docs.python.org/3.14/library/sys.html#sys.stderr), [`os.fsencode`](https://docs.python.org/3.14/library/os.html#os.fsencode) (`surrogateescape` restores an undecodable operand's bytes), [`str.encode`](https://docs.python.org/3.14/library/stdtypes.html#str.encode) | Python Software Foundation | PSF-2.0 (calling the standard library; nothing copied) | pattern-only | CLI-016..CLI-021, CLI-027, CLI-031, CLI-034, CLI-035 | `report` below |
-| `main` (stdout name handling) | Python 3.14 stdlib: [`sys.stdout.buffer`](https://docs.python.org/3.14/library/sys.html#sys.stdout), [`str.encode`](https://docs.python.org/3.14/library/stdtypes.html#str.encode) (`errors="surrogateescape"`), [`os.fsencode`](https://docs.python.org/3.14/library/os.html#os.fsencode), [`bytes.decode`](https://docs.python.org/3.14/library/stdtypes.html#bytes.decode) (`errors="replace"`) | Python Software Foundation | PSF-2.0 (calling the standard library; nothing copied) | pattern-only | ACC-027, ACC-028 | stdout name handling below |
+| `main` (stdout name handling) | Python 3.14 stdlib: [`sys.stdout.buffer`](https://docs.python.org/3.14/library/sys.html#sys.stdout), [`str.encode`](https://docs.python.org/3.14/library/stdtypes.html#str.encode) (`errors="surrogateescape"`), [`os.fsencode`](https://docs.python.org/3.14/library/os.html#os.fsencode), [`str.join`](https://docs.python.org/3.14/library/stdtypes.html#str.join) over the name (each surrogate U+DC80–U+DCFF becomes U+FFFD) | Python Software Foundation | PSF-2.0 (calling the standard library; nothing copied) | pattern-only | ACC-027, ACC-028 | stdout name handling below |
 
 Read loop. Each operand is read on its own, so one failure never stops the others. `Path.read_text` raises `OSError` subclasses whose `strerror` is the operating system's message: `FileNotFoundError` gives `No such file or directory` (`CLI-016`, `CLI-017`, `CLI-027`, `CLI-031`, `CLI-034`, `CLI-035`), `IsADirectoryError` gives `Is a directory` (`CLI-018`), and `PermissionError` gives `Permission denied` (`CLI-020`). A decode failure raises `UnicodeDecodeError`, a `ValueError` subclass, never an `OSError`, so it gets its own clause with the fixed reason `Invalid UTF-8` (`CLI-019`; `CLI-021` on standard input). `newline=""` keeps `\r`, so `crlf.txt` counts as `2 3 8` (`CLI-032`). Standard input that is `None` (closed at startup) reports `os.strerror(errno.EBADF)`, `Bad file descriptor`, per `conventions.md` I/O policy (not row-pinned here; the acceptance table owns it).
 
@@ -105,14 +105,17 @@ def report(name: str, reason: str) -> None:
         pass
 ```
 
-Stdout name handling (Amendment 2026-12-05, `ACC-027`, `ACC-028`). `main` may hold a readable operand whose name is not valid UTF-8; Python decoded it with surrogate escapes. The plain composition cannot pass those code points through a strict UTF-8 encode, so the write uses `errors="surrogateescape"`: each surrogate is restored to the operand's original byte, and the row echoes the name exactly as the operating system gave it. `render_json` returns text whose names must themselves be valid UTF-8, so each row's name is rewritten as `os.fsencode(name).decode("utf-8", "replace")` before it enters the JSON document; every undecodable byte becomes one U+FFFD. `os.fsencode` is the same stdlib call the stderr row above uses.
+Stdout name handling (Amendment 2026-12-05, `ACC-027`, `ACC-028`). `main` may hold a readable operand whose name is not valid UTF-8; Python decoded it with surrogate escapes. The plain composition cannot pass those code points through a strict UTF-8 encode, so the write uses `errors="surrogateescape"`: each surrogate is restored to the operand's original byte, and the row echoes the name exactly as the operating system gave it. `render_json` returns text whose names must themselves be valid UTF-8, so each row's name is rewritten before it enters the JSON document: each surrogate code point U+DC80–U+DCFF (one undecodable byte) becomes one U+FFFD, and every other character is kept. Each undecodable byte therefore maps to exactly one U+FFFD. `os.fsencode` is the same stdlib call the stderr row above uses; `bytes.decode(..., "replace")` is not used because it collapses a multi-byte invalid sequence into a single U+FFFD.
 
 ```python
 plain = render_counts(rows, total)
 write_bytes(plain.encode("utf-8", "surrogateescape"))
 
+def json_name(name: str) -> str:
+    return "".join("\ufffd" if "\udc80" <= char <= "\udcff" else char for char in name)
+
 json_text = render_json(
-    [(os.fsencode(name).decode("utf-8", "replace"), counts) for name, counts in rows],
+    [(json_name(name), counts) for name, counts in rows],
     total,
     top,
 )
