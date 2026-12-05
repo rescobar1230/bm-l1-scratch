@@ -24,12 +24,19 @@ class RunCli(Protocol):
         ...
 
 
+def tally_environment(**extra: str) -> dict[str, str]:
+    """Return the subprocess environment: the current one with ``LC_ALL=C.UTF-8`` and ``extra``."""
+    environment = dict(os.environ)
+    environment["LC_ALL"] = "C.UTF-8"
+    environment.update(extra)
+    return environment
+
+
 def run_tally(
     args: list[str], *, input_text: str | None = None
 ) -> subprocess.CompletedProcess[str]:
     """Run the installed tally console script from the fixtures directory."""
-    environment = dict(os.environ)
-    environment["LC_ALL"] = "C.UTF-8"
+    environment = tally_environment()
     return subprocess.run(
         [str(TALLY_SCRIPT), *args],
         input=input_text,
