@@ -368,7 +368,7 @@ Every test file is written by the Foundation unit from its test table, with lite
 | `tests/test_counting.py` | `tests/counting.md` rows `CNT-001`–`CNT-008` | unchanged |
 | `tests/test_frequency.py` | `tests/frequency.md` rows `FRQ-001`–`FRQ-012` | unchanged |
 | `tests/test_rendering.py` | `tests/rendering.md` rows `RND-001`–`RND-017` | adds `RND-009`–`RND-017`; imports `render_json` |
-| `tests/acceptance/test_cli.py` | `tests/cli.md` rows `CLI-001`–`CLI-035` | adds `CLI-016`–`CLI-035`; replaces its local `FIXTURES_DIR` with `from conftest import FIXTURES_DIR` |
+| `tests/acceptance/test_cli.py` | `tests/cli.md` rows `CLI-001`–`CLI-036` | adds `CLI-016`–`CLI-036`; replaces its local `FIXTURES_DIR` with `from conftest import FIXTURES_DIR` |
 | `tests/acceptance/test_acceptance.py` | `tests/acceptance.md` rows `ACC-001`–`ACC-026` | adds `ACC-013`–`ACC-026`; replaces its local `_environment()` with `tally_environment` from `conftest` |
 
 ## Fixtures

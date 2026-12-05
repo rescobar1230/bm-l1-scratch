@@ -4,7 +4,7 @@
 
 | Unit | Title | Owns | Blocked by |
 | --- | --- | --- | --- |
-| 01 | Foundation | changed stubs, pinned-materials change, new fixtures, new failing tests, shared test helpers | none |
+| 01 | Foundation | changed stubs, pinned-materials change, `scripts/check_interfaces.py`, new fixtures, new failing tests, shared test helpers | none |
 | 02 | Rendering module | `src/tally/rendering.py` | 01 |
 | 03 | Assembly: CLI | `src/tally/cli.py` | 02 |
 
@@ -19,7 +19,7 @@ Two seams change in this Slice. Each row names the stub files, the test table, t
 | Seam | Interfaces | Tests | Prior art | New row ids | Stories |
 | --- | --- | --- | --- | --- | --- |
 | rendering | `interfaces/rendering.py` (changed) | `tests/rendering.md` | `prior-art/rendering.md` | `RND-009`–`RND-017` | 11 |
-| cli | `interfaces/cli.py` (changed) | `tests/cli.md` | `prior-art/cli.md` | `CLI-016`–`CLI-035` | 6, 11 |
+| cli | `interfaces/cli.py` (changed) | `tests/cli.md` | `prior-art/cli.md` | `CLI-016`–`CLI-036` | 6, 11 |
 
 Unchanged stubs, copied verbatim from `docs/blueprint/s1/interfaces/`: `counting.py`, `frequency.py`, `errors.py`. Unchanged Prior art Sheets, copied verbatim from `docs/blueprint/s1/prior-art/`: `counting.md`, `frequency.md`. Unchanged test tables: `counting.md`, `frequency.md`.
 
@@ -42,7 +42,7 @@ Unchanged stubs, copied verbatim from `docs/blueprint/s1/interfaces/`: `counting
 
 ### CLI seam row
 
-- Rows `CLI-016`–`CLI-035`, appended to `tests/cli.md` after `CLI-015`. Every row calls `main([...])` in process.
+- Rows `CLI-016`–`CLI-036`, appended to `tests/cli.md` after `CLI-015`. Every row calls `main([...])` in process.
 - Behaviours, one row each, in this order:
   - `CLI-016`: `simple.txt missing.txt multi_a.txt`: rows for the two readable files, a total over them, one error line, returns 1.
   - `CLI-017`: one missing file only: empty stdout, one error line, returns 1.
@@ -64,6 +64,7 @@ Unchanged stubs, copied verbatim from `docs/blueprint/s1/interfaces/`: `counting
   - `CLI-033`: `--json --top unicode.txt`: non-ASCII words unescaped in stdout.
   - `CLI-034`: `missing_a.txt missing_b.txt`: two error lines in argument order, stdout is the zero total row only, returns 1.
   - `CLI-035`: `--top simple.txt missing.txt`: frequency table built from the readable file only, returns 1.
+  - `CLI-036`: `--bogus`: argparse usage error, `SystemExit` with status 2.
 - Fixtures it may read: every `tests/fixtures/*.txt` file in `materials.md`. `missing.txt`, `missing_a.txt`, and `missing_b.txt` must not exist.
 - Imports: `main` from `tally.cli`; `FIXTURES_DIR` from `conftest`.
 - Authors no fixture: `crlf.txt` and `invalid_utf8.txt` are authored by the Manager under `docs/blueprint/s2/fixtures/`.

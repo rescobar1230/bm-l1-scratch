@@ -51,7 +51,7 @@ Standard-input and output calls used by the same function:
 
 No external query was run because source 1 passed both gates. No SOFA session was opened for this seam.
 
-## Slice 2: changed `main` (rows `CLI-016`..`CLI-035`)
+## Slice 2: changed `main` (rows `CLI-016`..`CLI-036`)
 
 `main`'s signature is unchanged; its behaviour changes for stories 6 and 11. Source 1 (Python 3.14 standard library, plus the `json` module behind `render_json`) supplies every candidate, so the search stopped there: no SOFA session was opened and no GitHub or Stack Overflow query was run. Source 2 (the project's own `src/tally/cli.py` on `main` at `de120c3`) already holds the argument pre-scan (including the `--` sentinel pass-through used by `CLI-030` and `CLI-031`), the stdout write, and the null-device redirect; those parts are kept, not re-searched. Nothing is copied; every row is pattern-only. The JSON document itself is `render_json`'s job (`prior-art/rendering.md`); `main` only chooses between `render_json(rows, total, top)` and the plain composition.
 
@@ -103,6 +103,8 @@ def report(name: str, reason: str) -> None:
 ```
 
 Composition and exit status. `--json` is one more `store_true` option; `--version` is checked first, so `--json --version` prints the plain line (`CLI-028`). The `total` slot depends on the number of file operands, not on the number of readable inputs, so two operands with one or zero readable give a total over the readable ones (`CLI-019`, `CLI-027`, `CLI-034`, `CLI-035`), while one operand gives none (`CLI-017`, `CLI-022`). `top` is `None` without `--top` and `top_words(...)` with it, so `--top 0` gives `"top": []` (`CLI-025`) and `--top -1` gives no frequency block (`CLI-029`). The output for the readable inputs is always written; the read-failure flag only changes the return value (`CLI-016`, `CLI-027`, `CLI-035`). A write failure still raises `OutputError` and returns 1 as in Slice 1.
+
+Usage errors. A bad option still reaches `parser.parse_args`, which prints argparse's usage and `tally: error: ...` lines and raises `SystemExit(2)`; `main` does not catch it (`CLI-036`).
 
 ```python
 parser.add_argument("--json", action="store_true")

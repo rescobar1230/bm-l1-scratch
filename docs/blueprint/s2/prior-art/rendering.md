@@ -9,7 +9,7 @@ Source order follows PROTOCOL §17. The standard library answers every function,
 - Author: Python Software Foundation
 - Licence: PSF-2.0
 - Use: pattern-only (the body is written fresh; no text is copied)
-- Test rows traced: RND-001, RND-002, RND-003, RND-004, RND-007, RND-008
+- Test rows traced: RND-001, RND-002, RND-003, RND-004, RND-007, RND-008, RND-017
 - Snippet:
 
 ```python
