@@ -19,4 +19,7 @@ def count_text(text: str) -> Counts:
     line, and empty text has 0 lines. A word is a maximal run of non-whitespace
     characters. Characters are Unicode code points.
     """
-    raise NotImplementedError
+    lines = text.count("\n")
+    if text and not text.endswith("\n"):
+        lines += 1
+    return Counts(lines=lines, words=len(text.split()), chars=len(text))
