@@ -61,7 +61,10 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def _expand_bare_top(argv: list[str]) -> list[str]:
-    """Rewrite a ``--top`` with no integer operand to ``--top=10``."""
+    """Rewrite a ``--top`` with no integer operand to ``--top=10``.
+
+    Tokens after a ``--`` sentinel pass through unchanged.
+    """
     expanded: list[str] = []
     for index, token in enumerate(argv):
         if token == "--":
@@ -76,7 +79,11 @@ def _expand_bare_top(argv: list[str]) -> list[str]:
 
 
 def _is_integer(token: str) -> bool:
-    """Return whether ``token`` parses as a decimal integer."""
+    """Return whether ``int(token)`` accepts ``token``.
+
+    That includes a sign, surrounding whitespace, and underscores between digits,
+    matching what the parser itself will accept.
+    """
     try:
         int(token)
     except ValueError:
@@ -88,7 +95,7 @@ def _read_inputs(files: Sequence[str]) -> list[tuple[str, str]]:
     """Return the name and text of every input, reading standard input when empty."""
     if not files:
         return [("-", sys.stdin.buffer.read().decode("utf-8"))]
-    return [(name, Path(name).read_bytes().decode("utf-8")) for name in files]
+    return [(name, Path(name).read_text(encoding="utf-8", newline="")) for name in files]
 
 
 def _total(rows: Sequence[Counts]) -> Counts:
@@ -108,7 +115,7 @@ def _write(text: str) -> None:
     try:
         stream.buffer.write(text.encode("utf-8"))
         stream.buffer.flush()
-    except OSError as error:
+    except (OSError, ValueError) as error:
         raise OutputError("cannot write output") from error
 
 
