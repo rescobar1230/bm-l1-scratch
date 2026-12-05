@@ -53,13 +53,14 @@ def _run(argv: list[str]) -> int:
         joined = "\n".join(text for _, text in inputs)
         top = top_words(word_frequencies(joined), options.top)
     if options.json:
-        output = render_json(rows, total, top)
+        output = render_json([(_json_name(name), counts) for name, counts in rows], total, top)
+        _write(output)
     else:
         output = render_counts(rows, total)
         table = render_frequencies(top) if top is not None else ""
         if table:
             output += "\n" + table
-    _write(output)
+        _write_bytes(output.encode("utf-8", "surrogateescape"))
     return 1 if failed else 0
 
 
@@ -170,13 +171,23 @@ def _write_stderr(line: bytes) -> None:
         return
 
 
+def _json_name(name: str) -> str:
+    """Return ``name`` with each undecodable byte replaced by one U+FFFD."""
+    return "".join("\ufffd" if "\udc80" <= char <= "\udcff" else char for char in name)
+
+
 def _write(text: str) -> None:
     """Write ``text`` to standard output as UTF-8, raising ``OutputError`` on failure."""
+    _write_bytes(text.encode("utf-8"))
+
+
+def _write_bytes(data: bytes) -> None:
+    """Write ``data`` to standard output, raising ``OutputError`` on failure."""
     stream = sys.stdout
     if not isinstance(stream, io.TextIOWrapper):
         raise OutputError("cannot write output")
     try:
-        stream.buffer.write(text.encode("utf-8"))
+        stream.buffer.write(data)
         stream.buffer.flush()
     except (OSError, ValueError) as error:
         raise OutputError("cannot write output") from error
