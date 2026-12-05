@@ -1,16 +1,16 @@
-"""In-process tests for the tally CLI (rows CLI-001 to CLI-015)."""
+"""In-process tests for the tally CLI (rows CLI-001 to CLI-037)."""
 
 from __future__ import annotations
 
 import io
+import os
 import sys
 from pathlib import Path
 
 import pytest
+from conftest import FIXTURES_DIR
 
 from tally.cli import main
-
-FIXTURES_DIR = Path(__file__).resolve().parents[1] / "fixtures"
 
 
 def test_cli_001_standard_input(
@@ -196,3 +196,294 @@ def test_cli_015_bare_top_caps_at_ten(
         "       1 india\n"
         "       1 juliet\n"
     )
+
+
+def test_cli_016_failed_input_is_skipped(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Skip a failed input, count the others, and return 1."""
+    monkeypatch.chdir(FIXTURES_DIR)
+    assert main(["simple.txt", "missing.txt", "multi_a.txt"]) == 1
+    captured = capsys.readouterr()
+    assert captured.out == (
+        "       2        4       24 simple.txt\n"
+        "       1        3       14 multi_a.txt\n"
+        "       3        7       38 total\n"
+    )
+    assert captured.err == "tally: missing.txt: No such file or directory\n"
+
+
+def test_cli_017_only_missing_file(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Print no output for one missing file and return 1."""
+    monkeypatch.chdir(FIXTURES_DIR)
+    assert main(["missing.txt"]) == 1
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err == "tally: missing.txt: No such file or directory\n"
+
+
+def test_cli_018_directory_operand(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Report a directory operand and return 1."""
+    monkeypatch.chdir(FIXTURES_DIR)
+    assert main(["."]) == 1
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err == "tally: .: Is a directory\n"
+
+
+def test_cli_019_undecodable_file(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Report an undecodable file and count only the readable one."""
+    monkeypatch.chdir(FIXTURES_DIR)
+    assert main(["simple.txt", "invalid_utf8.txt"]) == 1
+    captured = capsys.readouterr()
+    assert captured.out == (
+        "       2        4       24 simple.txt\n       2        4       24 total\n"
+    )
+    assert captured.err == "tally: invalid_utf8.txt: Invalid UTF-8\n"
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root can read a locked file")
+def test_cli_020_permission_denied(capsys: pytest.CaptureFixture[str], tmp_path: Path) -> None:
+    """Report a permission failure for a file passed by absolute path."""
+    locked = tmp_path / "locked.txt"
+    locked.write_text("one\n", encoding="utf-8")
+    locked.chmod(0o000)
+    assert main([str(locked)]) == 1
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err == f"tally: {locked}: Permission denied\n"
+
+
+def test_cli_021_undecodable_stdin(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Report undecodable standard input named dash and return 1."""
+    stdin = io.TextIOWrapper(io.BytesIO(b"caf\xe9 ok\n"), encoding="utf-8")
+    monkeypatch.setattr(sys, "stdin", stdin)
+    assert main([]) == 1
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err == "tally: -: Invalid UTF-8\n"
+
+
+def test_cli_022_json_one_file(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Print one JSON object for one file."""
+    monkeypatch.chdir(FIXTURES_DIR)
+    assert main(["--json", "simple.txt"]) == 0
+    captured = capsys.readouterr()
+    assert captured.out == (
+        '{"files": [{"name": "simple.txt", "lines": 2, "words": 4, "chars": 24}]}\n'
+    )
+    assert captured.err == ""
+
+
+def test_cli_023_json_two_files_and_total(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Print two JSON file objects and a total object."""
+    monkeypatch.chdir(FIXTURES_DIR)
+    assert main(["--json", "multi_a.txt", "multi_b.txt"]) == 0
+    captured = capsys.readouterr()
+    assert captured.out == (
+        '{"files": [{"name": "multi_a.txt", "lines": 1, "words": 3, "chars": 14},'
+        ' {"name": "multi_b.txt", "lines": 2, "words": 3, "chars": 14}],'
+        ' "total": {"lines": 3, "words": 6, "chars": 28}}\n'
+    )
+    assert captured.err == ""
+
+
+def test_cli_024_json_top_limit(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Print the top pairs as JSON when the limit is given."""
+    monkeypatch.chdir(FIXTURES_DIR)
+    assert main(["--json", "--top", "2", "mixed.txt"]) == 0
+    captured = capsys.readouterr()
+    assert captured.out == (
+        '{"files": [{"name": "mixed.txt", "lines": 2, "words": 7, "chars": 35}],'
+        ' "top": [{"word": "the", "count": 4}, {"word": "beta", "count": 2}]}\n'
+    )
+    assert captured.err == ""
+
+
+def test_cli_025_json_top_zero_is_empty_list(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Print an empty top list for a zero limit under JSON."""
+    monkeypatch.chdir(FIXTURES_DIR)
+    assert main(["--json", "--top", "0", "simple.txt"]) == 0
+    captured = capsys.readouterr()
+    assert captured.out == (
+        '{"files": [{"name": "simple.txt", "lines": 2, "words": 4, "chars": 24}], "top": []}\n'
+    )
+    assert captured.err == ""
+
+
+def test_cli_026_json_standard_input(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Name standard input dash in JSON output."""
+    stdin = io.TextIOWrapper(io.BytesIO(b"one two three\n"), encoding="utf-8")
+    monkeypatch.setattr(sys, "stdin", stdin)
+    assert main(["--json"]) == 0
+    captured = capsys.readouterr()
+    assert captured.out == ('{"files": [{"name": "-", "lines": 1, "words": 3, "chars": 14}]}\n')
+    assert captured.err == ""
+
+
+def test_cli_027_json_with_missing_file(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Print JSON for the readable file and return 1 for the missing one."""
+    monkeypatch.chdir(FIXTURES_DIR)
+    assert main(["--json", "simple.txt", "missing.txt"]) == 1
+    captured = capsys.readouterr()
+    assert captured.out == (
+        '{"files": [{"name": "simple.txt", "lines": 2, "words": 4, "chars": 24}],'
+        ' "total": {"lines": 2, "words": 4, "chars": 24}}\n'
+    )
+    assert captured.err == "tally: missing.txt: No such file or directory\n"
+
+
+def test_cli_028_json_version(capsys: pytest.CaptureFixture[str]) -> None:
+    """Print the plain version line under JSON."""
+    assert main(["--json", "--version"]) == 0
+    captured = capsys.readouterr()
+    assert captured.out == "tally 0.1.0\n"
+    assert captured.err == ""
+
+
+def test_cli_029_negative_top_omits_frequency_block(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Omit the frequency block for a negative limit."""
+    monkeypatch.chdir(FIXTURES_DIR)
+    assert main(["--top", "-1", "simple.txt"]) == 0
+    captured = capsys.readouterr()
+    assert captured.out == "       2        4       24 simple.txt\n"
+    assert captured.err == ""
+
+
+def test_cli_030_double_dash_before_file(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Treat a file after the sentinel as a file operand."""
+    monkeypatch.chdir(FIXTURES_DIR)
+    assert main(["--", "simple.txt"]) == 0
+    captured = capsys.readouterr()
+    assert captured.out == "       2        4       24 simple.txt\n"
+    assert captured.err == ""
+
+
+def test_cli_031_double_dash_top_is_file(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Treat the token after the sentinel as a file name."""
+    monkeypatch.chdir(FIXTURES_DIR)
+    assert main(["--", "--top"]) == 1
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err == "tally: --top: No such file or directory\n"
+
+
+def test_cli_032_crlf_file(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Count CRLF text without translating newlines."""
+    monkeypatch.chdir(FIXTURES_DIR)
+    assert main(["crlf.txt"]) == 0
+    captured = capsys.readouterr()
+    assert captured.out == "       2        3        8 crlf.txt\n"
+    assert captured.err == ""
+
+
+def test_cli_033_json_non_ascii_words(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Print non-ASCII words unescaped in JSON output."""
+    monkeypatch.chdir(FIXTURES_DIR)
+    assert main(["--json", "--top", "unicode.txt"]) == 0
+    captured = capsys.readouterr()
+    assert captured.out == (
+        '{"files": [{"name": "unicode.txt", "lines": 2, "words": 3, "chars": 13}],'
+        ' "top": [{"word": "café", "count": 1}, {"word": "naïve", "count": 1},'
+        ' {"word": "☕", "count": 1}]}\n'
+    )
+    assert captured.err == ""
+
+
+def test_cli_034_two_missing_files(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Print the zero total row and both error lines in argument order."""
+    monkeypatch.chdir(FIXTURES_DIR)
+    assert main(["missing_a.txt", "missing_b.txt"]) == 1
+    captured = capsys.readouterr()
+    assert captured.out == "       0        0        0 total\n"
+    assert captured.err == (
+        "tally: missing_a.txt: No such file or directory\n"
+        "tally: missing_b.txt: No such file or directory\n"
+    )
+
+
+def test_cli_035_top_joins_readable_inputs_only(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Build the frequency table from the readable inputs only."""
+    monkeypatch.chdir(FIXTURES_DIR)
+    assert main(["--top", "simple.txt", "missing.txt"]) == 1
+    captured = capsys.readouterr()
+    assert captured.out == (
+        "       2        4       24 simple.txt\n"
+        "       2        4       24 total\n"
+        "\n"
+        "       2 beta\n"
+        "       1 alpha\n"
+        "       1 gamma\n"
+    )
+    assert captured.err == "tally: missing.txt: No such file or directory\n"
+
+
+def test_cli_036_unknown_option_is_usage_error(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Raise the argparse usage error with status 2."""
+    with pytest.raises(SystemExit) as exit_info:
+        main(["--bogus"])
+    assert exit_info.value.code == 2
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err.endswith("tally: error: unrecognized arguments: --bogus\n")
+
+
+def test_cli_037_json_error_compositions(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Keep JSON valid when stdin is closed, every operand fails, or bare --top meets a file."""
+    monkeypatch.setattr(sys, "stdin", None)
+    assert main(["--json"]) == 1
+    captured = capsys.readouterr()
+    assert captured.out == '{"files": []}\n'
+    assert captured.err == "tally: -: Bad file descriptor\n"
+
+    monkeypatch.chdir(FIXTURES_DIR)
+    assert main(["--json", "missing_a.txt", "missing_b.txt"]) == 1
+    captured = capsys.readouterr()
+    assert captured.out == '{"files": [], "total": {"lines": 0, "words": 0, "chars": 0}}\n'
+    assert captured.err == (
+        "tally: missing_a.txt: No such file or directory\n"
+        "tally: missing_b.txt: No such file or directory\n"
+    )
+
+    assert main(["--json", "--top", "x"]) == 1
+    captured = capsys.readouterr()
+    assert captured.out == '{"files": [], "top": []}\n'
+    assert captured.err == "tally: x: No such file or directory\n"
