@@ -1,5 +1,6 @@
 """Plain-text and JSON rendering of count tables and frequency tables."""
 
+import json
 from collections.abc import Sequence
 
 from tally.counting import Counts
@@ -47,4 +48,19 @@ def render_json(
     ``top``, a list of ``{"word", "count"}`` objects in pair order, present only when
     ``top`` is not ``None`` (an empty list when ``top`` is empty).
     """
-    raise NotImplementedError
+    document: dict[str, object] = {
+        "files": [
+            {
+                "name": name,
+                "lines": counts.lines,
+                "words": counts.words,
+                "chars": counts.chars,
+            }
+            for name, counts in rows
+        ]
+    }
+    if total is not None:
+        document["total"] = {"lines": total.lines, "words": total.words, "chars": total.chars}
+    if top is not None:
+        document["top"] = [{"word": word, "count": count} for word, count in top]
+    return json.dumps(document, ensure_ascii=False) + "\n"
