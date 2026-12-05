@@ -4,22 +4,12 @@ from __future__ import annotations
 
 import os
 import subprocess
-import sys
-from pathlib import Path
-from typing import Protocol
+from typing import TYPE_CHECKING
 
-FIXTURES_DIR = Path(__file__).resolve().parents[1] / "fixtures"
-TALLY_SCRIPT = Path(sys.executable).with_name("tally")
+from conftest import FIXTURES_DIR, TALLY_SCRIPT
 
-
-class RunCli(Protocol):
-    """Run the tally console script and capture its text output."""
-
-    def __call__(
-        self, args: list[str], *, input_text: str | None = None
-    ) -> subprocess.CompletedProcess[str]:
-        """Run the script with arguments and optional standard input."""
-        ...
+if TYPE_CHECKING:
+    from conftest import RunCli
 
 
 def _environment() -> dict[str, str]:
