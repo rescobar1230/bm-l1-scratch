@@ -33,6 +33,10 @@ Stories 1, 2, 3, 4, 5, 7, 8, 9, 10, 12.
 - `tests/` — `counting.md`, `frequency.md`, `rendering.md`, `cli.md`, `acceptance.md`
 - `prior-art/` — `counting.md`, `frequency.md`, `rendering.md`, `cli.md`
 
+## Approval
+
+Blueprint s1 was approved on issue #3 with Decision register B1–B15, no override. The Approval confirms every seam in `tests/` as user-confirmed: `counting.md`, `frequency.md`, `rendering.md`, `cli.md`, and `acceptance.md`.
+
 ## Amendments
 
 None.
