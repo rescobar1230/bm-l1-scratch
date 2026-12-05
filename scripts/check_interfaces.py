@@ -6,7 +6,7 @@ import ast
 import sys
 from pathlib import Path
 
-SLICE = "s1"
+SLICE = "s2"
 ROOT = Path(__file__).resolve().parent.parent
 INTERFACES = ROOT / "docs" / "blueprint" / SLICE / "interfaces"
 SOURCE = ROOT / "src" / "tally"

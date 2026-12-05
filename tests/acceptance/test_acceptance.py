@@ -1,4 +1,4 @@
-"""Acceptance tests that run the installed tally console script (rows ACC-001 to ACC-012)."""
+"""Acceptance tests that run the installed tally console script (rows ACC-001 to ACC-026)."""
 
 from __future__ import annotations
 
@@ -6,17 +6,13 @@ import os
 import subprocess
 from typing import TYPE_CHECKING
 
-from conftest import FIXTURES_DIR, TALLY_SCRIPT
+import pytest
+from conftest import FIXTURES_DIR, TALLY_SCRIPT, tally_environment
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from conftest import RunCli
-
-
-def _environment() -> dict[str, str]:
-    """Return the subprocess environment with the C.UTF-8 locale."""
-    environment = dict(os.environ)
-    environment["LC_ALL"] = "C.UTF-8"
-    return environment
 
 
 def test_acc_001_line_count_for_one_file(run_cli: RunCli) -> None:
@@ -134,7 +130,7 @@ def test_acc_011_closed_pipe_write_failure() -> None:
             stderr=subprocess.PIPE,
             text=True,
             encoding="utf-8",
-            env=_environment(),
+            env=tally_environment(),
             check=False,
         )
     finally:
@@ -153,8 +149,197 @@ def test_acc_012_full_disk_write_failure() -> None:
             stderr=subprocess.PIPE,
             text=True,
             encoding="utf-8",
-            env=_environment(),
+            env=tally_environment(),
             check=False,
         )
     assert result.returncode == 1
     assert result.stderr == "tally: cannot write output\n"
+
+
+def test_acc_013_missing_file_among_readable(run_cli: RunCli) -> None:
+    """Report one missing file, count the others, and return 1."""
+    result = run_cli(["simple.txt", "missing.txt", "multi_a.txt"])
+    assert result.returncode == 1
+    assert result.stdout == (
+        "       2        4       24 simple.txt\n"
+        "       1        3       14 multi_a.txt\n"
+        "       3        7       38 total\n"
+    )
+    assert result.stderr == "tally: missing.txt: No such file or directory\n"
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root can read a locked file")
+def test_acc_014_unreadable_file(tmp_path: Path) -> None:
+    """Report an unreadable file named by its operand."""
+    locked = tmp_path / "locked.txt"
+    locked.write_text("a\n", encoding="utf-8")
+    locked.chmod(0o000)
+    result = subprocess.run(
+        [str(TALLY_SCRIPT), str(locked)],
+        cwd=FIXTURES_DIR,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        env=tally_environment(),
+        check=False,
+    )
+    assert result.returncode == 1
+    assert result.stdout == ""
+    assert result.stderr == f"tally: {locked}: Permission denied\n"
+
+
+def test_acc_015_undecodable_file_is_error_for_that_file(run_cli: RunCli) -> None:
+    """Count the readable file and report the undecodable one."""
+    result = run_cli(["invalid_utf8.txt", "simple.txt"])
+    assert result.returncode == 1
+    assert result.stdout == (
+        "       2        4       24 simple.txt\n       2        4       24 total\n"
+    )
+    assert result.stderr == "tally: invalid_utf8.txt: Invalid UTF-8\n"
+
+
+def test_acc_016_directory_operand(run_cli: RunCli) -> None:
+    """Report a directory operand."""
+    result = run_cli(["."])
+    assert result.returncode == 1
+    assert result.stdout == ""
+    assert result.stderr == "tally: .: Is a directory\n"
+
+
+def test_acc_017_undecodable_stdin() -> None:
+    """Report undecodable standard input."""
+    result = subprocess.run(
+        [str(TALLY_SCRIPT)],
+        cwd=FIXTURES_DIR,
+        input=b"\xff\n",
+        capture_output=True,
+        env=tally_environment(),
+        check=False,
+    )
+    assert result.returncode == 1
+    assert result.stdout == b""
+    assert result.stderr.decode("utf-8") == "tally: -: Invalid UTF-8\n"
+
+
+def test_acc_018_closed_stdin() -> None:
+    """Report a standard input that is closed at startup."""
+    result = subprocess.run(
+        ["/bin/sh", "-c", 'exec "$0" 0<&-', str(TALLY_SCRIPT)],
+        cwd=FIXTURES_DIR,
+        capture_output=True,
+        env=tally_environment(),
+        check=False,
+    )
+    assert result.returncode == 1
+    assert result.stdout == b""
+    assert result.stderr.decode("utf-8") == "tally: -: Bad file descriptor\n"
+
+
+def test_acc_019_json_for_one_file(run_cli: RunCli) -> None:
+    """Print one JSON file object without a total or top key."""
+    result = run_cli(["--json", "simple.txt"])
+    assert result.returncode == 0
+    assert result.stdout == (
+        '{"files": [{"name": "simple.txt", "lines": 2, "words": 4, "chars": 24}]}\n'
+    )
+    assert result.stderr == ""
+
+
+def test_acc_020_json_with_top_and_total(run_cli: RunCli) -> None:
+    """Print JSON rows, a total, and the top pairs."""
+    result = run_cli(["--json", "--top", "2", "mixed.txt", "ties.txt"])
+    assert result.returncode == 0
+    assert result.stdout == (
+        '{"files": [{"name": "mixed.txt", "lines": 2, "words": 7, "chars": 35},'
+        ' {"name": "ties.txt", "lines": 2, "words": 4, "chars": 23}],'
+        ' "total": {"lines": 4, "words": 11, "chars": 58},'
+        ' "top": [{"word": "the", "count": 4}, {"word": "alpha", "count": 3}]}\n'
+    )
+    assert result.stderr == ""
+
+
+def test_acc_021_json_with_missing_file(run_cli: RunCli) -> None:
+    """Keep stdout one valid JSON object when a file is missing."""
+    result = run_cli(["--json", "simple.txt", "missing.txt"])
+    assert result.returncode == 1
+    assert result.stdout == (
+        '{"files": [{"name": "simple.txt", "lines": 2, "words": 4, "chars": 24}],'
+        ' "total": {"lines": 2, "words": 4, "chars": 24}}\n'
+    )
+    assert result.stderr == "tally: missing.txt: No such file or directory\n"
+
+
+def test_acc_022_json_is_utf8_under_ascii_locale() -> None:
+    """Write JSON as UTF-8 whatever the locale says."""
+    result = subprocess.run(
+        [str(TALLY_SCRIPT), "--json", "--top", "unicode.txt"],
+        cwd=FIXTURES_DIR,
+        capture_output=True,
+        env=tally_environment(PYTHONIOENCODING="ascii"),
+        check=False,
+    )
+    assert result.returncode == 0
+    assert result.stdout.decode("utf-8") == (
+        '{"files": [{"name": "unicode.txt", "lines": 2, "words": 3, "chars": 13}],'
+        ' "top": [{"word": "café", "count": 1}, {"word": "naïve", "count": 1},'
+        ' {"word": "☕", "count": 1}]}\n'
+    )
+    assert result.stderr == b""
+
+
+def test_acc_023_non_ascii_missing_path_under_ascii_locale() -> None:
+    """Echo a non-ASCII operand as UTF-8 on stderr."""
+    result = subprocess.run(
+        [str(TALLY_SCRIPT), "café.txt"],
+        cwd=FIXTURES_DIR,
+        capture_output=True,
+        env=tally_environment(PYTHONIOENCODING="ascii"),
+        check=False,
+    )
+    assert result.returncode == 1
+    assert result.stdout == b""
+    assert result.stderr.decode("utf-8") == "tally: café.txt: No such file or directory\n"
+
+
+def test_acc_024_closed_stdout() -> None:
+    """Report a closed standard output."""
+    result = subprocess.run(
+        ["/bin/sh", "-c", 'exec "$0" simple.txt 1>&-', str(TALLY_SCRIPT)],
+        cwd=FIXTURES_DIR,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        env=tally_environment(),
+        check=False,
+    )
+    assert result.returncode == 1
+    assert result.stderr == "tally: cannot write output\n"
+
+
+def test_acc_025_non_utf8_missing_path() -> None:
+    """Echo a non-UTF-8 operand as its original bytes."""
+    result = subprocess.run(
+        [str(TALLY_SCRIPT), b"\xff.txt"],
+        cwd=FIXTURES_DIR,
+        capture_output=True,
+        env=tally_environment(),
+        check=False,
+    )
+    assert result.returncode == 1
+    assert result.stdout == b""
+    assert result.stderr == b"tally: \xff.txt: No such file or directory\n"
+
+
+def test_acc_026_closed_stderr() -> None:
+    """Ignore a failure writing to a closed standard error."""
+    result = subprocess.run(
+        ["/bin/sh", "-c", 'exec "$0" missing.txt 2>&-', str(TALLY_SCRIPT)],
+        cwd=FIXTURES_DIR,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        env=tally_environment(),
+        check=False,
+    )
+    assert result.returncode == 1
+    assert result.stdout == ""
