@@ -54,7 +54,7 @@
 - Tests live under `tests/`; one `test_<module>.py` per pure module.
 - Command-line behaviour is covered by acceptance tests under `tests/acceptance/` that run the installed `tally` console script, and by in-process rows in `tests/acceptance/test_cli.py` that call `main` directly.
 - Shared test helpers live only in `tests/conftest.py`: `FIXTURES_DIR`, `TALLY_SCRIPT`, `tally_environment`, and the `run_cli` fixture. Test modules import them with `from conftest import ...` and never redefine them.
-- Automated acceptance rows that run the console script use `run_cli`. A row that needs byte-level stdin or stdout, a closed or special descriptor, or an extra environment variable builds its own `subprocess.run` call with `cwd=FIXTURES_DIR` and `env=tally_environment(...)`.
+- Automated acceptance rows that run the console script use `run_cli`. A row that needs byte-level stdin or stdout, a closed or special descriptor, a file under `tmp_path`, a bytes argument, or an extra environment variable builds its own `subprocess.run` call with `cwd=FIXTURES_DIR` and `env=tally_environment(...)`.
 - Fixtures are read-only files under `tests/fixtures/`; tests never write there. A row that needs a file with special permissions creates it under pytest's `tmp_path`.
 - Every test that runs the console script in a subprocess sets `LC_ALL=C.UTF-8` through `tally_environment`; in-process `main` rows set no environment.
 

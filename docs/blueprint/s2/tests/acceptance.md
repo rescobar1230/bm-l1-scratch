@@ -2,7 +2,7 @@
 
 Every row runs the installed `tally` console script from `tests/fixtures` with `LC_ALL=C.UTF-8`; the shared `run_cli` fixture runs the passing rows. A test function is named `test_acc_<id>_<short description>`.
 
-Rows `ACC-011`, `ACC-012`, `ACC-014`, `ACC-017`, `ACC-018`, `ACC-022`, `ACC-023`, `ACC-024`, `ACC-025`, and `ACC-026` need a special descriptor, byte-level stdin or stdout, a file under `tmp_path`, or an extra environment variable; they build their own `subprocess.run` call with `cwd=FIXTURES_DIR` and `env=tally_environment(...)` from `conftest` (`conventions.md` Tests). The other rows use `run_cli`.
+Rows `ACC-011`, `ACC-012`, `ACC-014`, `ACC-017`, `ACC-018`, `ACC-022`, `ACC-023`, `ACC-024`, `ACC-025`, and `ACC-026` need a special descriptor, byte-level stdin or stdout, a file under `tmp_path`, a bytes argument, or an extra environment variable; they build their own `subprocess.run` call with `cwd=FIXTURES_DIR` and `env=tally_environment(...)` from `conftest` (`conventions.md` Tests). The other rows use `run_cli`.
 
 `missing.txt`, `café.txt`, and the file named by the bytes `b"\xff.txt"` do not exist in `tests/fixtures/`. Fixture counts are in `tests/cli.md` Fixture literals.
 

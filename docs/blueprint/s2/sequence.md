@@ -18,7 +18,7 @@ Two seams change in this Slice. Each row names the stub files, the test table, t
 
 | Seam | Interfaces | Tests | Prior art | New row ids | Stories |
 | --- | --- | --- | --- | --- | --- |
-| rendering | `interfaces/rendering.py` (changed) | `tests/rendering.md` | `prior-art/rendering.md` | `RND-009`–`RND-017` | 11 |
+| rendering | `interfaces/rendering.py` (changed) | `tests/rendering.md` | `prior-art/rendering.md` | `RND-009`–`RND-017` | 11 (`RND-009`–`RND-016`), 5 (`RND-017`) |
 | cli | `interfaces/cli.py` (changed) | `tests/cli.md` | `prior-art/cli.md` | `CLI-016`–`CLI-036` | 6, 11 |
 
 Unchanged stubs, copied verbatim from `docs/blueprint/s1/interfaces/`: `counting.py`, `frequency.py`, `errors.py`. Unchanged Prior art Sheets, copied verbatim from `docs/blueprint/s1/prior-art/`: `counting.md`, `frequency.md`. Unchanged test tables: `counting.md`, `frequency.md`.
