@@ -41,3 +41,4 @@ Blueprint s2 was approved on issue #4 with Decision register C1–C12, M1–M3, 
 ## Amendments
 
 - 2026-12-05 — Blocking question [#15](https://github.com/rescobar1230/bm-l1-scratch/issues/15) answered Option 1: a readable input whose operand name is not valid UTF-8 keeps its row; plain output echoes the operand's original bytes and `--json` replaces each undecodable byte of `name` with U+FFFD. Adds the `conventions.md` stdout clause, acceptance rows `ACC-027` (plain) and `ACC-028` (`--json`), and Amendment Unit 04 (`src/tally/cli.py`).
+- 2026-12-05 — Blocking question [#16](https://github.com/rescobar1230/bm-l1-scratch/issues/16) answered Option 1: pin the three JSON error compositions (closed standard input, two failing operands, bare `--top` with a non-integer token) with in-process row `CLI-037` and end-to-end row `ACC-029`. Test-only; expected values are the observed outputs and no source file changes.

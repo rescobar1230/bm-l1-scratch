@@ -22,8 +22,8 @@ Two seams change in this Slice. Each row names the stub files, the test table, t
 | Seam | Interfaces | Tests | Prior art | New row ids | Stories |
 | --- | --- | --- | --- | --- | --- |
 | rendering | `interfaces/rendering.py` (changed) | `tests/rendering.md` | `prior-art/rendering.md` | `RND-009`–`RND-017` | 11 (`RND-009`–`RND-016`), 5 (`RND-017`) |
-| cli | `interfaces/cli.py` (changed) | `tests/cli.md` | `prior-art/cli.md` | `CLI-016`–`CLI-036` | 6, 11 |
-| cli (Amendment 2026-12-05) | `interfaces/cli.py` (unchanged) | `tests/acceptance.md` | `prior-art/cli.md` | `ACC-027`–`ACC-028` | 5 (`ACC-027`), 11 (`ACC-028`) |
+| cli | `interfaces/cli.py` (changed) | `tests/cli.md` | `prior-art/cli.md` | `CLI-016`–`CLI-037` | 6, 11 |
+| cli (Amendment 2026-12-05) | `interfaces/cli.py` (unchanged) | `tests/acceptance.md` | `prior-art/cli.md` | `ACC-027`–`ACC-029` | 5 (`ACC-027`), 11 (`ACC-028`, `ACC-029`) |
 
 Unchanged stubs, copied verbatim from `docs/blueprint/s1/interfaces/`: `counting.py`, `frequency.py`, `errors.py`. Unchanged Prior art Sheets, copied verbatim from `docs/blueprint/s1/prior-art/`: `counting.md`, `frequency.md`. Unchanged test tables: `counting.md`, `frequency.md`.
 
@@ -46,7 +46,7 @@ Unchanged stubs, copied verbatim from `docs/blueprint/s1/interfaces/`: `counting
 
 ### CLI seam row
 
-- Rows `CLI-016`–`CLI-036`, appended to `tests/cli.md` after `CLI-015`. Every row calls `main([...])` in process.
+- Rows `CLI-016`–`CLI-037`, appended to `tests/cli.md` after `CLI-015`. Every row calls `main([...])` in process.
 - Behaviours, one row each, in this order:
   - `CLI-016`: `simple.txt missing.txt multi_a.txt`: rows for the two readable files, a total over them, one error line, returns 1.
   - `CLI-017`: one missing file only: empty stdout, one error line, returns 1.
@@ -69,11 +69,13 @@ Unchanged stubs, copied verbatim from `docs/blueprint/s1/interfaces/`: `counting
   - `CLI-034`: `missing_a.txt missing_b.txt`: two error lines in argument order, stdout is the zero total row only, returns 1.
   - `CLI-035`: `--top simple.txt missing.txt`: frequency table built from the readable file only, returns 1.
   - `CLI-036`: `--bogus`: argparse usage error, `SystemExit` with status 2.
+  - `CLI-037`: `--json` error compositions, each returning 1: closed standard input (`{"files": []}`, `Bad file descriptor`); two failing operands (`total` of zeros); `--json --top x`, where bare `--top` leaves the non-integer `x` a file operand (`top` is `[]`).
 - Fixtures it may read: every `tests/fixtures/*.txt` file in `materials.md`. `missing.txt`, `missing_a.txt`, and `missing_b.txt` must not exist.
 - Imports: `main` from `tally.cli`; `FIXTURES_DIR` from `conftest`.
 - Authors no fixture: `crlf.txt` and `invalid_utf8.txt` are authored by the Manager under `docs/blueprint/s2/fixtures/`.
 - Draft-scaffold targets: `src/tally/cli.py`, `tests/acceptance/test_cli.py`.
 - Amendment (2026-12-05): the cli seam also owns stdout name handling, pinned by acceptance rows `ACC-027` (plain) and `ACC-028` (`--json`); Unit 04's draft-scaffold targets are `src/tally/cli.py` and `tests/acceptance/test_acceptance.py`.
+- Amendment (2026-12-05, #16): three JSON error compositions join the cli seam: closed standard input, two failing operands, and a bare `--top` whose non-integer token becomes a file operand. `CLI-037` pins them in process and `ACC-029` end to end; expected values are the observed outputs.
 
 ### Shared surface (the stubs implement exactly this)
 
